@@ -83,7 +83,7 @@ function sendRoom(room) {
     state.hand = p.hand;
     state.you = p.id;
     state.isYourTurn = room.started && room.players[room.current]?.id === p.id;
-    state.canStart = !room.started && room.players.length >= 2 && room.players[0]?.id === p.id;
+    state.canStart = !room.started && room.players[0]?.id === p.id;
     io.to(p.id).emit("state", state);
   }
 }

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b22">
+  <title>Cartas Clássico — jogo online</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="entry" class="entry-wrap">
+    <section class="entry-card">
+      <div class="brand-mark">✦</div>
+      <p class="eyebrow">JOGO DE CARTAS ONLINE</p>
+      <h1>Cartas <em>Clássico</em></h1>
+      <p class="intro">Reúna os amigos em volta da mesa, mesmo à distância.</p>
+      <label for="nickname">Seu apelido</label>
+      <input id="nickname" maxlength="18" placeholder="Ex.: Erick" autocomplete="nickname">
+      <label for="roomcode">Código da sala <small>(deixe vazio para criar)</small></label>
+      <input id="roomcode" maxlength="8" placeholder="Ex.: AMIGOS">
+      <button id="joinBtn" class="primary">Entrar na mesa</button>
+      <p id="entryError" class="error" role="alert"></p>
+      <p class="fine-print">Até 10 jogadores por mesa · celular e computador</p>
+    </section>
+  </main>
+
+  <main id="game" class="game-wrap hidden">
+    <header class="topbar">
+      <div><div class="brand-small">✦ CARTAS CLÁSSICO</div><div class="room-label">SALA <strong id="roomLabel"></strong></div></div>
+      <button id="copyLink" class="quiet">Copiar convite</button>
+    </header>
+    <section class="table">
+      <div class="table-rim">
+        <div class="felt">
+          <div class="table-heading"><span>✦</span> MESA DE JOGO <span>✦</span></div>
+          <div id="players" class="players"></div>
+          <div class="center-play">
+            <div class="pile"><span class="pile-label">BARALHO</span><button id="drawBtn" class="card back-card" aria-label="Comprar carta"><span>✦</span><small>COMPRAR</small></button><b id="deckCount"></b></div>
+            <div class="pile"><span class="pile-label">DESCARTE</span><div id="topCard" class="card"></div><b id="activeColor"></b></div>
+          </div>
+          <div class="turn-message" id="turnMessage">Aguardando jogadores...</div>
+          <div id="hostControls" class="host-controls hidden"><button id="startBtn" class="primary">Começar partida</button></div>
+          <div id="colorPicker" class="color-picker hidden">
+            <span>Escolha a próxima cor</span>
+            <button data-color="red" class="color-dot red"></button><button data-color="blue" class="color-dot blue"></button><button data-color="green" class="color-dot green"></button><button data-color="yellow" class="color-dot yellow"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="hand-area">
+      <div class="hand-title"><span>SUAS CARTAS</span><span id="handCount"></span></div>
+      <div id="hand" class="hand"></div>
+      <div class="hand-actions"><button id="drawTextBtn" class="secondary">Comprar carta</button><span>Toque em uma carta para jogar</span></div>
+    </section>
+    <section class="bottom-grid">
+      <div class="panel"><h2>Movimentos</h2><div id="log" class="log"></div></div>
+      <div class="panel"><h2>Conversa</h2><div id="chatMessages" class="chat-messages"></div><form id="chatForm"><input id="chatInput" maxlength="180" placeholder="Escreva uma mensagem..."><button>Enviar</button></form></div>
+    </section>
+    <p id="notice" class="notice" aria-live="polite"></p>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/client.js"></script>
+</body>
+</html>

@@ -105,7 +105,7 @@ socket.on("state", next => {
   $("turnMessage").textContent = !next.started
     ? (next.log[next.log.length - 1] || "Aguardando jogadores...")
     : next.isYourTurn ? "É a sua vez! Escolha uma carta." : `Vez de ${next.players[next.current]?.name || "outro jogador"}.`;
-  $("hostControls").classList.toggle("hidden", next.started || !next.canStart);
+  $("hostControls").classList.toggle("hidden", next.started || !isHost);
   $("startBtn").disabled = next.players.length < 2;
   $("startBtn").textContent = next.players.length < 2 ? "Aguardando mais jogadores" : "Começar partida";
   $("drawBtn").disabled = !next.isYourTurn;

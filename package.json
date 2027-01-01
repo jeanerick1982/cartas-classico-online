@@ -1,7 +1,7 @@
 {
   "name": "cartas-classico-online",
   "version": "1.0.0",
-  "description": "Jogo multiplayer de cartas estilo descarte, com salas online.",
+  "description": "Jogo multiplayer de cartas estilo descarte, com salas online, regra de UNO e tela de vitória.",
   "private": true,
   "main": "server.js",
   "scripts": {

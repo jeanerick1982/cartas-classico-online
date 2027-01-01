@@ -263,7 +263,10 @@ socket.on("disconnect", () => {
 
       sendRoom(room);
     }
+
   }
-});
+}); // Fecha o disconnect
+
+}); // Fecha o io.on("connection")
 
 server.listen(PORT, () => console.log(`Cartas Clássico rodando na porta ${PORT}`));

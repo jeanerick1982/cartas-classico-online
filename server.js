@@ -36,9 +36,7 @@ function makeDeck() {
   for (let i = 0; i < 4; i++) {
     deck.push({ color: "wild", value: "wild" }, { color: "wild", value: "draw4" });
   }
-  return shuffle(
-    deck.map((card) => ({ ...card, id: crypto.randomUUID() }))
-  );
+  return shuffle(deck.map((card) => ({ ...card, id: crypto.randomUUID() })));
 }
 
 function shuffle(arr) {
@@ -66,7 +64,9 @@ function createRoom(code) {
     activeColor: null,
     started: false,
     log: ["A sala foi criada."],
-    unoCalledBy: null,
+    unoSafeIds: [],
+    unoVulnerableId: null,
+    winner: null,
   };
   rooms.set(code, room);
   return room;
@@ -85,9 +85,7 @@ function recycleDiscardIntoDeck(room) {
 
 function drawCards(room, player, amount) {
   for (let i = 0; i < amount; i++) {
-    if (room.deck.length === 0) {
-      recycleDiscardIntoDeck(room);
-    }
+    if (room.deck.length === 0) recycleDiscardIntoDeck(room);
     if (room.deck.length === 0) break;
     player.hand.push(room.deck.pop());
   }
@@ -114,6 +112,8 @@ function publicState(room) {
     current: room.current,
     top,
     deckCount: room.deck.length,
+    unoVulnerableId: room.unoVulnerableId,
+    winner: room.winner,
     players: room.players.map((p, i) => ({
       id: p.id,
       name: p.name,
@@ -121,6 +121,7 @@ function publicState(room) {
       isYou: false,
       index: i,
       isHost: p.id === room.hostId,
+      isUnoSafe: room.unoSafeIds.includes(p.id),
     })),
     log: room.log.slice(-8),
   };
@@ -134,6 +135,9 @@ function sendRoom(room) {
     state.you = p.id;
     state.isYourTurn = room.started && room.players[room.current]?.id === p.id;
     state.canStart = !room.started && room.hostId === p.id;
+    state.canCallUno = p.hand.length === 1 && !room.unoSafeIds.includes(p.id);
+    state.canCatchUno =
+      Boolean(room.unoVulnerableId) && room.unoVulnerableId !== p.id;
     io.to(p.id).emit("state", state);
   }
 }
@@ -145,7 +149,9 @@ function startGame(room) {
   room.current = 0;
   room.direction = 1;
   room.activeColor = null;
-  room.unoCalledBy = null;
+  room.unoSafeIds = [];
+  room.unoVulnerableId = null;
+  room.winner = null;
 
   room.players.forEach((p) => {
     p.hand = [];
@@ -158,9 +164,7 @@ function startGame(room) {
     deferredWilds.push(first);
     first = room.deck.pop();
   }
-  if (deferredWilds.length) {
-    room.deck.unshift(...deferredWilds);
-  }
+  if (deferredWilds.length) room.deck.unshift(...deferredWilds);
   if (!first) return false;
 
   room.discard.push(first);
@@ -218,40 +222,23 @@ io.on("connection", (socket) => {
       .replace(/[^A-Z0-9]/g, "")
       .slice(0, 8);
 
-    if (!cleanName) {
-      return callback({ ok: false, error: "Digite seu apelido." });
-    }
+    if (!cleanName) return callback({ ok: false, error: "Digite seu apelido." });
     if (!cleanCode) cleanCode = roomCode();
 
-    let room = rooms.get(cleanCode) || createRoom(cleanCode);
+    const room = rooms.get(cleanCode) || createRoom(cleanCode);
     if (room.started) {
-      return callback({
-        ok: false,
-        error: "Essa partida já começou. Entre em outra sala.",
-      });
+      return callback({ ok: false, error: "Essa partida já começou." });
     }
     if (room.players.length >= MAX_PLAYERS) {
-      return callback({
-        ok: false,
-        error: "Sala cheia (máximo de 10 jogadores).",
-      });
+      return callback({ ok: false, error: "Sala cheia (máximo de 10)." });
     }
-    if (
-      room.players.some(
-        (p) => p.name.toLowerCase() === cleanName.toLowerCase()
-      )
-    ) {
-      return callback({
-        ok: false,
-        error: "Esse apelido já está sendo usado na sala.",
-      });
+    if (room.players.some((p) => p.name.toLowerCase() === cleanName.toLowerCase())) {
+      return callback({ ok: false, error: "Esse apelido já está em uso." });
     }
 
     const player = { id: socket.id, name: cleanName, hand: [] };
     room.players.push(player);
-    if (!room.hostId) {
-      room.hostId = player.id;
-    }
+    if (!room.hostId) room.hostId = player.id;
 
     socket.join(cleanCode);
     socket.data.room = cleanCode;
@@ -288,23 +275,25 @@ io.on("connection", (socket) => {
     removeCard(player, cardId);
     room.discard.push(card);
     room.activeColor = card.color === "wild" ? color : card.color;
-
-    if (player.hand.length > 1) {
-      room.unoCalledBy = null;
-    }
+    room.unoSafeIds = room.unoSafeIds.filter((id) => id !== player.id);
 
     const label = card.value === "draw4" ? "Coringa +4" : card.value;
-    addLog(
-      room,
-      `${player.name} jogou ${label} ${COLOR_NAMES[room.activeColor] || ""}.`
-    );
+    addLog(room, `${player.name} jogou ${label} ${COLOR_NAMES[room.activeColor] || ""}.`);
 
     if (player.hand.length === 0) {
       room.started = false;
-      room.unoCalledBy = null;
+      room.unoSafeIds = [];
+      room.unoVulnerableId = null;
+      room.winner = { id: player.id, name: player.name };
       addLog(room, `${player.name} venceu a partida!`);
       sendRoom(room);
       return;
+    }
+
+    if (player.hand.length === 1) {
+      room.unoVulnerableId = player.id;
+    } else if (room.unoVulnerableId === player.id) {
+      room.unoVulnerableId = null;
     }
 
     let steps = 1;
@@ -331,18 +320,49 @@ io.on("connection", (socket) => {
 
     const player = currentPlayer(room);
     drawCards(room, player, 1);
+    if (player.hand.length !== 1) {
+      room.unoSafeIds = room.unoSafeIds.filter((id) => id !== player.id);
+      if (room.unoVulnerableId === player.id) room.unoVulnerableId = null;
+    }
     addLog(room, `${player.name} comprou uma carta.`);
     finishTurn(room);
+    sendRoom(room);
+  });
+
+  socket.on("callUno", () => {
+    const room = rooms.get(socket.data.room);
+    if (!room?.started) return;
+    const player = room.players.find((p) => p.id === socket.id);
+    if (!player || player.hand.length !== 1) return;
+
+    if (!room.unoSafeIds.includes(player.id)) room.unoSafeIds.push(player.id);
+    if (room.unoVulnerableId === player.id) room.unoVulnerableId = null;
+    addLog(room, `${player.name} gritou UNO!`);
+    sendRoom(room);
+  });
+
+  socket.on("catchUno", () => {
+    const room = rooms.get(socket.data.room);
+    if (!room?.started || !room.unoVulnerableId) return;
+
+    const challenger = room.players.find((p) => p.id === socket.id);
+    const target = room.players.find((p) => p.id === room.unoVulnerableId);
+    if (!challenger || !target || challenger.id === target.id) return;
+    if (target.hand.length !== 1 || room.unoSafeIds.includes(target.id)) return;
+
+    drawCards(room, target, 2);
+    room.unoVulnerableId = null;
+    addLog(
+      room,
+      `${challenger.name} pegou ${target.name} sem UNO! ${target.name} comprou 2 cartas.`
+    );
     sendRoom(room);
   });
 
   socket.on("chat", (message) => {
     const room = rooms.get(socket.data.room);
     const player = room?.players.find((p) => p.id === socket.id);
-    const clean = String(message || "")
-      .replace(/[<>]/g, "")
-      .trim()
-      .slice(0, 180);
+    const clean = String(message || "").replace(/[<>]/g, "").trim().slice(0, 180);
     if (!player || !clean) return;
     io.to(room.code).emit("chat", { name: player.name, message: clean });
   });
@@ -356,6 +376,8 @@ io.on("connection", (socket) => {
     if (index < 0) return;
 
     const [gone] = room.players.splice(index, 1);
+    room.unoSafeIds = room.unoSafeIds.filter((id) => id !== gone.id);
+    if (room.unoVulnerableId === gone.id) room.unoVulnerableId = null;
     addLog(room, `${gone.name} saiu da sala.`);
 
     if (room.players.length === 0) {
@@ -369,19 +391,12 @@ io.on("connection", (socket) => {
       if (newHost) addLog(room, `${newHost.name} agora é o host da sala.`);
     }
 
-    if (index < room.current) {
-      room.current--;
-    }
+    if (index < room.current) room.current--;
     room.current = ((room.current % room.players.length) + room.players.length) % room.players.length;
 
-    if (room.players.length < 2) {
-      room.started = false;
-    }
-
+    if (room.players.length < 2) room.started = false;
     sendRoom(room);
   });
 });
 
-server.listen(PORT, () =>
-  console.log(`Cartas Clássico rodando na porta ${PORT}`)
-);
+server.listen(PORT, () => console.log(`Cartas Clássico rodando na porta ${PORT}`));

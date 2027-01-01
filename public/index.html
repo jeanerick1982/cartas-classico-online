@@ -10,15 +10,25 @@
 <body>
   <main id="entry" class="entry-wrap">
     <section class="entry-card">
-      <div class="brand-mark">✦</div>
+      <div class="brand-mark" aria-hidden="true">✦</div>
       <p class="eyebrow">JOGO DE CARTAS ONLINE</p>
       <h1>Cartas <em>Clássico</em></h1>
       <p class="intro">Reúna os amigos em volta da mesa, mesmo à distância.</p>
+
       <label for="nickname">Seu apelido</label>
-      <input id="nickname" maxlength="18" placeholder="Ex.: Erick" autocomplete="nickname">
+      <input id="nickname" maxlength="18" placeholder="Ex.: Erick" autocomplete="nickname" required>
+
       <label for="roomcode">Código da sala <small>(deixe vazio para criar)</small></label>
-      <input id="roomcode" maxlength="8" placeholder="Ex.: AMIGOS">
-      <button id="joinBtn" class="primary">Entrar na mesa</button>
+      <input
+        id="roomcode"
+        maxlength="8"
+        placeholder="Ex.: AMIGOS"
+        autocapitalize="characters"
+        autocorrect="off"
+        spellcheck="false"
+      >
+
+      <button id="joinBtn" type="button" class="primary">Entrar na mesa</button>
       <p id="entryError" class="error" role="alert"></p>
       <p class="fine-print">Até 10 jogadores por mesa · celular e computador</p>
     </section>
@@ -26,38 +36,80 @@
 
   <main id="game" class="game-wrap hidden">
     <header class="topbar">
-      <div><div class="brand-small">✦ CARTAS CLÁSSICO</div><div class="room-label">SALA <strong id="roomLabel"></strong></div></div>
-      <button id="copyLink" class="quiet">Copiar convite</button>
+      <div>
+        <div class="brand-small">✦ CARTAS CLÁSSICO</div>
+        <div class="room-label">SALA <strong id="roomLabel"></strong></div>
+      </div>
+      <button id="copyLink" type="button" class="quiet">Copiar convite</button>
     </header>
+
     <section class="table">
       <div class="table-rim">
         <div class="felt">
-          <div class="table-heading"><span>✦</span> MESA DE JOGO <span>✦</span></div>
+          <div class="table-heading"><span aria-hidden="true">✦</span> MESA DE JOGO <span aria-hidden="true">✦</span></div>
           <div id="players" class="players"></div>
+
           <div class="center-play">
-            <div class="pile"><span class="pile-label">BARALHO</span><button id="drawBtn" class="card back-card" aria-label="Comprar carta"><span>✦</span><small>COMPRAR</small></button><b id="deckCount"></b></div>
-            <div class="pile"><span class="pile-label">DESCARTE</span><div id="topCard" class="card"></div><b id="activeColor"></b></div>
+            <div class="pile">
+              <span class="pile-label">BARALHO</span>
+              <button id="drawBtn" type="button" class="card back-card" aria-label="Comprar carta">
+                <span aria-hidden="true">✦</span>
+                <small>COMPRAR</small>
+              </button>
+              <b id="deckCount"></b>
+            </div>
+
+            <div class="pile">
+              <span class="pile-label">DESCARTE</span>
+              <div id="topCard" class="card" aria-live="polite"></div>
+              <b id="activeColor"></b>
+            </div>
           </div>
-          <div class="turn-message" id="turnMessage">Aguardando jogadores...</div>
-          <div id="hostControls" class="host-controls hidden"><button id="startBtn" class="primary">Começar partida</button></div>
-          <div id="colorPicker" class="color-picker hidden">
+
+          <div class="turn-message" id="turnMessage" aria-live="polite">Aguardando jogadores...</div>
+
+          <div id="hostControls" class="host-controls hidden">
+            <button id="startBtn" type="button" class="primary">Começar partida</button>
+          </div>
+
+          <div id="colorPicker" class="color-picker hidden" role="group" aria-label="Escolha a próxima cor">
             <span>Escolha a próxima cor</span>
-            <button data-color="red" class="color-dot red"></button><button data-color="blue" class="color-dot blue"></button><button data-color="green" class="color-dot green"></button><button data-color="yellow" class="color-dot yellow"></button>
+            <button type="button" data-color="red" class="color-dot red" aria-label="Vermelho" title="Vermelho"></button>
+            <button type="button" data-color="blue" class="color-dot blue" aria-label="Azul" title="Azul"></button>
+            <button type="button" data-color="green" class="color-dot green" aria-label="Verde" title="Verde"></button>
+            <button type="button" data-color="yellow" class="color-dot yellow" aria-label="Amarelo" title="Amarelo"></button>
           </div>
         </div>
       </div>
     </section>
+
     <section class="hand-area">
       <div class="hand-title"><span>SUAS CARTAS</span><span id="handCount"></span></div>
       <div id="hand" class="hand"></div>
-      <div class="hand-actions"><button id="drawTextBtn" class="secondary">Comprar carta</button><span>Toque em uma carta para jogar</span></div>
+      <div class="hand-actions">
+        <button id="drawTextBtn" type="button" class="secondary">Comprar carta</button>
+        <span>Toque em uma carta para jogar</span>
+      </div>
     </section>
+
     <section class="bottom-grid">
-      <div class="panel"><h2>Movimentos</h2><div id="log" class="log"></div></div>
-      <div class="panel"><h2>Conversa</h2><div id="chatMessages" class="chat-messages"></div><form id="chatForm"><input id="chatInput" maxlength="180" placeholder="Escreva uma mensagem..."><button>Enviar</button></form></div>
+      <div class="panel">
+        <h2>Movimentos</h2>
+        <div id="log" class="log" role="log" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <h2>Conversa</h2>
+        <div id="chatMessages" class="chat-messages" role="log" aria-live="polite"></div>
+        <form id="chatForm">
+          <input id="chatInput" maxlength="180" placeholder="Escreva uma mensagem...">
+          <button type="submit">Enviar</button>
+        </form>
+      </div>
     </section>
+
     <p id="notice" class="notice" aria-live="polite"></p>
   </main>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/client.js"></script>
 </body>

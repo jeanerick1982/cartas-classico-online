@@ -88,6 +88,8 @@
       <div id="hand" class="hand"></div>
       <div class="hand-actions">
         <button id="drawTextBtn" type="button" class="secondary">Comprar carta</button>
+        <button id="unoBtn" type="button" class="uno-btn hidden">Gritar UNO!</button>
+        <button id="catchUnoBtn" type="button" class="catch-uno-btn hidden">Pegar UNO! (+2)</button>
         <span>Toque em uma carta para jogar</span>
       </div>
     </section>
@@ -109,6 +111,16 @@
 
     <p id="notice" class="notice" aria-live="polite"></p>
   </main>
+
+  <div id="victoryOverlay" class="victory-overlay hidden" role="dialog" aria-modal="true" aria-live="assertive">
+    <canvas id="fireworksCanvas" class="fireworks-canvas"></canvas>
+    <div class="victory-card">
+      <div class="victory-badge">✦ VITÓRIA ✦</div>
+      <h2 id="winnerName">Campeão</h2>
+      <p>Venceu a partida de Cartas Clássico!</p>
+      <button id="playAgainBtn" type="button" class="primary">Jogar novamente</button>
+    </div>
+  </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/client.js"></script>

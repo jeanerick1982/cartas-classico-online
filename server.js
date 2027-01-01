@@ -170,7 +170,7 @@ if (!room.hostId) {
 
   socket.on("start", () => {
     const room = rooms.get(socket.data.room);
-    if (!room || room.players[0]?.id !== socket.id) return;
+   if (!room || room.hostId !== socket.id) return;
     if (!startGame(room)) socket.emit("notice", "São necessários pelo menos 2 jogadores.");
   });
 

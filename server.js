@@ -155,6 +155,11 @@ io.on("connection", socket => {
       return callback({ ok: false, error: "Esse apelido já está sendo usado na sala." });
     const player = { id: socket.id, name, hand: [] };
     room.players.push(player);
+
+// O primeiro jogador será o administrador da sala.
+if (!room.hostId) {
+  room.hostId = player.id;
+}
     socket.join(code);
     socket.data.room = code;
     socket.data.player = socket.id;

@@ -44,7 +44,13 @@ function roomCode() {
 }
 function createRoom(code) {
   const room = {
-    code, players: [], deck: [], discard: [], current: 0, direction: 1,
+   code,
+hostId: null,
+players: [],
+deck: [],
+discard: [],
+current: 0,
+direction: 1,
     activeColor: null, started: false, log: ["A sala foi criada."], pendingUno: null
   };
   rooms.set(code, room);

@@ -226,23 +226,44 @@ if (!room.hostId) {
     io.to(room.code).emit("chat", { name: player.name, message: clean });
   });
 
-  socket.on("disconnect", () => {
-    const code = socket.data.room;
-    const room = rooms.get(code);
-    if (!room) return;
-    const index = room.players.findIndex(p => p.id === socket.id);
-    if (index >= 0) {
-      const [gone] = room.players.splice(index, 1);
-      addLog(room, `${gone.name} saiu da sala.`);
-      if (room.players.length === 0) rooms.delete(code);
-      else {
-        if (room.current >= room.players.length) room.current = 0;
-        else if (index < room.current) room.current--;
-        if (room.players.length < 2) room.started = false;
-        sendRoom(room);
-      }
+ 
+socket.on("disconnect", () => {
+  const code = socket.data.room;
+  const room = rooms.get(code);
+
+  if (!room) return;
+
+  const index = room.players.findIndex(
+    p => p.id === socket.id
+  );
+
+  if (index >= 0) {
+    const [gone] = room.players.splice(index, 1);
+
+    // Se o administrador sair, passa a administração
+    // para o próximo jogador da sala.
+    if (room.hostId === gone.id) {
+      room.hostId = room.players[0]?.id || null;
     }
-  });
+
+    addLog(room, `${gone.name} saiu da sala.`);
+
+    if (room.players.length === 0) {
+      rooms.delete(code);
+    } else {
+      if (room.current >= room.players.length) {
+        room.current = 0;
+      } else if (index < room.current) {
+        room.current--;
+      }
+
+      if (room.players.length < 2) {
+        room.started = false;
+      }
+
+      sendRoom(room);
+    }
+  }
 });
 
 server.listen(PORT, () => console.log(`Cartas Clássico rodando na porta ${PORT}`));
